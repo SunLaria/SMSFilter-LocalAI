@@ -10,7 +10,7 @@ A small local AI model that flags spam and scam in **Israeli SMS messages** (mos
 |---|---|---|---|---|
 | <img src="docs/screenshots/ios.png" width="200"> | <img src="docs/screenshots/ios-destinations.png" width="200"> | <img src="docs/screenshots/android-update.png" width="200"> | <img src="docs/screenshots/android.png" width="200"> | <img src="docs/screenshots/android-alert.png" width="200"> |
 
-On the iPhone all spam goes to Junk by default. The app can instead sort messages into folders, and each folder can be sent to Junk. Changing this needs an install that provides a shared app group, which the simulator build in the screenshot does not.
+On the iPhone all spam goes to Junk by default. The app can instead sort messages into folders, and each folder can be sent to Junk. Changing this needs an install that provides a shared app group.
 
 Screenshots from the iOS simulator and the Android emulator in CI. On every Android build the emulator installs an old model, updates it from this repository, checks that the downloaded file is identical to the published one, and then receives a legitimate SMS and a spam SMS.
 
