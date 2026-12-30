@@ -1,10 +1,17 @@
 # הודעות גולמיות, אף פעם לא ב-GitHub
 data/raw/
+# הודעות נשמרות רק מקומית
+data/messages.csv
+/inbox/
 
 # Python
 __pycache__/
 *.pyc
 .venv/
+
+# תוצרים
+model/out/
+*.zip
 
 # Xcode / macOS
 .DS_Store
