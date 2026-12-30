@@ -6,7 +6,7 @@ targets:
   SmsFilter:
     type: application
     platform: iOS
-    sources: [App]
+    sources: [App, Shared]
     info:
       path: App/Info.plist
       properties:
@@ -20,7 +20,7 @@ targets:
   Filter:
     type: app-extension
     platform: iOS
-    sources: [Filter]
+    sources: [Filter, Shared]
     info:
       path: Filter/Info.plist
       properties:

@@ -2,6 +2,7 @@
 data/raw/
 # הודעות נשמרות רק מקומית
 data/messages.csv
+data/test.csv
 /inbox/
 
 # Python
@@ -21,3 +22,7 @@ xcuserdata/
 # סודות וקבצים זמניים
 .env
 ~$*
+
+# iOS build output
+ios/dist/
+*.ipa

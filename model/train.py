@@ -27,14 +27,23 @@ def build(max_features):
     )
 
 
+def load_rows(path, test=()):
+    """הודעות מתויגות, בלי קבוצת הבדיקה הידנית והודעות דומות לה."""
+    test = test or read(ROOT / "data" / "test.csv")
+    held = {r["group_id"] for r in test} | {r["id"] for r in test}
+    return [r for r in read(path)
+            if r["label"] in ("spam", "ham") and r["id"] not in held and r["group_id"] not in held]
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--data", type=Path, default=ROOT / "data" / "messages.csv")
-    parser.add_argument("--features", type=int, default=5000)
-    parser.add_argument("--threshold", type=float, default=0.7, help="מתחת לסף ההודעה עוברת כרגיל")
+    parser.add_argument("--features", type=int, default=30000)
+    parser.add_argument("--threshold", type=float, default=0.9, help="מתחת לסף ההודעה עוברת כרגיל")
     args = parser.parse_args()
 
-    rows = [r for r in read(args.data) if r["label"] in ("spam", "ham")]
+    test = read(ROOT / "data" / "test.csv")
+    rows = load_rows(args.data, test)
     # אותה נרמלה שתרוץ על הטלפון לפני הסיווג
     texts = [anonymize(r["text"]) for r in rows]
     y = [int(r["label"] == "spam") for r in rows]
@@ -63,6 +72,11 @@ def main():
         print(f"{name}: {k / n if n else 0:.0%}  (טווח 95%: {low:.0%}-{high:.0%})")
 
     vectorizer, classifier = (step for _, step in build(args.features).fit(texts, y).steps)
+    if test:
+        flagged = classifier.predict_proba(vectorizer.transform([anonymize(r["text"]) for r in test]))[:, 1] >= args.threshold
+        for label, name in (("spam", "ספאם שנתפס"), ("ham", "תקינות שסומנו בטעות")):
+            picks = [f for r, f in zip(test, flagged) if r["label"] == label]
+            print(f"בדיקה ידנית, {name}: {sum(picks)}/{len(picks)}")
     export = {
         "threshold": args.threshold,
         "intercept": round(float(classifier.intercept_[0]), 5),

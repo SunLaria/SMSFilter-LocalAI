@@ -10,6 +10,10 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Swift matches Python
+        run: |
+          swiftc -O ios/Shared/Classifier.swift ios/Test/main.swift -o parity
+          ./parity ios/Shared/model.bin ios/Test/vectors.json
       - run: brew install xcodegen
       - run: xcodegen generate
         working-directory: ios

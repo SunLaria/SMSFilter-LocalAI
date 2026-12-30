@@ -7,9 +7,9 @@ extension MessageFilterExtension: ILMessageFilterQueryHandling {
                 context: ILMessageFilterExtensionContext,
                 completion: @escaping (ILMessageFilterQueryResponse) -> Void) {
         let response = ILMessageFilterQueryResponse()
-        // ניסוי: מילה קבועה. בהמשך כאן יופעל המודל
-        let isTest = queryRequest.messageBody?.contains("בדיקה") ?? false
-        response.action = isTest ? .junk : .allow
+        // כשאין מודל או טקסט, ההודעה עוברת כרגיל
+        let isSpam = queryRequest.messageBody.map { Classifier.bundled?.isSpam($0) ?? false } ?? false
+        response.action = isSpam ? .junk : .allow
         completion(response)
     }
 }
