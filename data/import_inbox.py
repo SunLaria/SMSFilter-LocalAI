@@ -127,6 +127,38 @@ def android_messages(path):
             yield text, sender if re.search(r"[^\W\d_]", sender) else ""
 
 
+GREETING = re.compile(r"((?:^|[\s,.!])(?:שלום|היי|הי|אהלן|לכבוד|יקירי|יקירתי)\s+(?:ל)?)([א-ת][א-ת'׳\-]+|[A-Za-z]{2,})")
+NOT_NAMES = set("רב וברכה לכם לך לקוח לקוחה לקוחות יקר יקרה יקרים תושב תושבת תושבים תושבות חבר חברה חברים כולם הורים הורה "
+                "מנוי עמית עמיתה סטודנט סטודנטית מבוטח מבוטחת נהג אמא אבא כאן זה זו אני את אתם אתן לכל וגם".split())
+ADDRESS = re.compile(r"((?:רחוב|רח'|רח׳|שדרות|שד'|כתובת:?)\s+)[א-ת\"'׳\- ]{2,30}?(?=\s*(?:XX|[,.\n]|$))")
+
+
+def known_names(path):
+    """שמות להחלפה: אנשי הקשר, ושמות שחוזרים הרבה אחרי פנייה (בדרך כלל בעל הטלפון)."""
+    root = ET.parse(path).getroot()
+    names = set()
+    for sms in root.findall("sms"):
+        contact = sms.get("contact_name")
+        if contact not in (None, "", "(Unknown)", "null"):
+            names.add(contact.strip())
+            names.update(w for w in contact.split() if len(w) >= 3)
+    seen = {}
+    for sms in root.findall("sms"):
+        for match in GREETING.finditer(sms.get("body") or ""):
+            seen[match.group(2)] = seen.get(match.group(2), 0) + 1
+    names.update(name for name, count in seen.items() if count >= 5)
+    return sorted((n for n in names - NOT_NAMES if len(n) >= 2), key=len, reverse=True)
+
+
+def mask_names(text, names):
+    text = GREETING.sub(lambda m: m.group(0) if m.group(2) in NOT_NAMES else m.group(1) + "XX", text)
+    if names:
+        # גם עם אות שימוש לפני השם (ל, ו, מ, ש)
+        pattern = r"(?<![א-תA-Za-z])([ולמש]?)(?:" + "|".join(map(re.escape, names)) + r")(?![א-תA-Za-z])"
+        text = re.sub(pattern, r"\1XX", text)
+    return ADDRESS.sub(r"\1XX", text)
+
+
 def template(text):
     return re.sub(r"\d+", "0", text.lower())
 
@@ -159,7 +191,9 @@ def import_android(path):
     rows = read(CLEAN)
     seen = {template(r["text"]) for r in rows}
     new = {}
+    names = known_names(path)
     for text, sender in android_messages(path):
+        text = mask_names(text, names)
         key = template(text)
         if key not in seen:
             new.setdefault(key, (text, sender))
