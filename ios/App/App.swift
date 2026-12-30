@@ -42,6 +42,8 @@ struct ContentView: View {
 
     private static let versionURL = ModelStore.updateURL.deletingLastPathComponent().appendingPathComponent("version.json")
 
+    @State private var settings = ModelStore.settings()
+
     var body: some View {
         VStack(spacing: 28) {
             VStack(spacing: 6) {
@@ -77,6 +79,16 @@ struct ContentView: View {
             }
             Spacer()
             VStack(spacing: 10) {
+                Button { allToJunk() } label: {
+                    Label(settings.sort ? "שלח את כל הספאם ישר לזבל" : "כל הספאם הולך ישר לזבל",
+                          systemImage: settings.sort ? "trash" : "checkmark.circle.fill")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                        .background(settings.sort ? Color.red.opacity(0.75) : Color.green.opacity(0.35),
+                                    in: RoundedRectangle(cornerRadius: 18))
+                }
+                .buttonStyle(.plain)
                 Button { choosing = true } label: {
                     Label("לאן לשלוח הודעות", systemImage: "tray.full.fill")
                         .font(.headline)
@@ -103,11 +115,19 @@ struct ContentView: View {
         .background(LinearGradient(colors: [Color(red: 0.07, green: 0.09, blue: 0.2), Color(red: 0.09, green: 0.16, blue: 0.36)],
                                    startPoint: .top, endPoint: .bottom).ignoresSafeArea())
         .environment(\.layoutDirection, .rightToLeft)
-        .sheet(isPresented: $choosing) { DestinationsView().environment(\.layoutDirection, .rightToLeft) }
+        .sheet(isPresented: $choosing, onDismiss: { settings = ModelStore.settings() }) { DestinationsView().environment(\.layoutDirection, .rightToLeft) }
         .task { await check() }
         .onChange(of: phase) { newPhase in
             if newPhase == .active { Task { await check() } }
         }
+    }
+
+    /// ברירת המחדל: בלי תיקיות, כל מה שהמודל מסמן כספאם הולך לזבל
+    private func allToJunk() {
+        guard let url = ModelStore.shared("settings.json"),
+              let data = try? JSONEncoder().encode(FilterSettings()) else { return }
+        try? data.write(to: url, options: .atomic)
+        settings = ModelStore.settings()
     }
 
     private func tapped() async {
