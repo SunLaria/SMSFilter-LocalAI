@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Swift matches Python
         run: |
-          swiftc -O ios/Shared/Classifier.swift ios/Test/main.swift -o parity
+          swiftc -O ios/Shared/Classifier.swift ios/Shared/Router.swift ios/Test/main.swift -o parity
           ./parity ios/Shared/model.bin ios/Test/vectors.json
       - run: brew install xcodegen
       - run: xcodegen generate
@@ -28,6 +28,21 @@ jobs:
           codesign -f -s - --entitlements app.entitlements Payload/SmsFilter.app
           zip -qr SmsFilter.ipa Payload
         working-directory: ios
+      - name: Screenshot in the simulator
+        working-directory: ios
+        run: |
+          xcodebuild -project SmsFilter.xcodeproj -scheme SmsFilter -sdk iphonesimulator -destination "generic/platform=iOS Simulator" -derivedDataPath sim CODE_SIGNING_ALLOWED=NO build | tail -3
+          DEVICE=$(xcrun simctl list devices available | grep -E "iPhone 1[5-7]" | head -1 | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot "$DEVICE"
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl install "$DEVICE" sim/Build/Products/Debug-iphonesimulator/SmsFilter.app
+          xcrun simctl launch "$DEVICE" com.hebsmsfilter.app
+          sleep 20
+          xcrun simctl io "$DEVICE" screenshot ios.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshot
+          path: ios/ios.png
       - uses: actions/upload-artifact@v4
         with:
           name: SmsFilter

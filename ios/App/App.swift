@@ -1,3 +1,4 @@
+import CryptoKit
 import SwiftUI
 
 @main
@@ -7,45 +8,148 @@ struct SmsFilterApp: App {
     }
 }
 
-struct ContentView: View {
-    @State private var text = ""
-    @State private var classifier = ModelStore.load()
-    @State private var status = ""
-    @State private var updating = false
+private struct Remote: Decodable { let sha256: String; let date: String }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("בדיקת הודעה").font(.title2)
-            TextEditor(text: $text)
-                .frame(height: 180)
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(.gray))
-            if !text.isEmpty, let classifier {
-                let p = classifier.probability(text)
-                Text(p >= classifier.threshold ? "חשודה: תעבור לזבל" : "תעבור כרגיל").font(.headline)
-                Text("ציון ספאם: \(Int(p * 100))%")
-            }
-            Text("המסנן יכול לטעות. גם הודעה שעברה לא בהכרח בטוחה.").font(.footnote)
-            Button("פתיחת הגדרות ההודעות") { openMessageSettings() }
-                .buttonStyle(.bordered)
-            Text("שם: סינון הודעות טקסט ← SMS Filter").font(.footnote)
-            Spacer()
-            Button(updating ? "מוריד..." : "עדכון מודל") { Task { await update() } }
-                .buttonStyle(.borderedProminent)
-                .disabled(updating)
-            Text(status).font(.footnote)
-            Text(modelInfo).font(.footnote).foregroundColor(.secondary)
+private enum UpdateState {
+    case checking, current, available, downloading, offline, unsupported
+
+    var title: String {
+        switch self {
+        case .checking: return "בודק עדכונים..."
+        case .current: return "המודל מעודכן"
+        case .available: return "יש עדכון חדש"
+        case .downloading: return "מוריד..."
+        case .offline: return "אין חיבור. נסו שוב"
+        case .unsupported: return "ההתקנה הזו לא תומכת בעדכון"
         }
-        .padding()
-        .environment(\.layoutDirection, .rightToLeft)
     }
 
-    /// איזה מודל פעיל כרגע
-    private var modelInfo: String {
-        guard classifier != nil else { return "לא נטען מודל, כל ההודעות עוברות" }
-        guard let url = ModelStore.downloaded, Classifier(url: url) != nil,
-              let date = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
-        else { return "מודל פעיל: המובנה באפליקציה" }
-        return "מודל פעיל: הורד ב-\(date.formatted(date: .numeric, time: .shortened))"
+    var icon: String {
+        switch self {
+        case .current: return "checkmark"
+        case .available: return "arrow.down"
+        case .unsupported: return "exclamationmark"
+        default: return "arrow.clockwise"
+        }
+    }
+}
+
+struct ContentView: View {
+    @State private var state = UpdateState.checking
+    @AppStorage("modelDate") private var modelDate = ""
+    @Environment(\.scenePhase) private var phase
+
+    private static let versionURL = ModelStore.updateURL.deletingLastPathComponent().appendingPathComponent("version.json")
+
+    var body: some View {
+        VStack(spacing: 28) {
+            VStack(spacing: 6) {
+                Text("חוסם ספאם").font(.system(size: 36, weight: .bold, design: .rounded))
+                Text("ההודעות נבדקות בטלפון ולא יוצאות ממנו").font(.subheadline).opacity(0.7)
+            }
+            .padding(.top, 24)
+            Spacer()
+            Button { Task { await tapped() } } label: {
+                ZStack {
+                    Circle().fill(Color.white.opacity(0.08)).frame(width: 236, height: 236)
+                    Circle()
+                        .fill(LinearGradient(colors: state == .available ? [.orange, .pink] : [Color(red: 0.31, green: 0.64, blue: 1), Color(red: 0.36, green: 0.3, blue: 0.95)],
+                                             startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .frame(width: 188, height: 188)
+                        .shadow(color: .blue.opacity(0.5), radius: 30, y: 12)
+                    if state == .downloading || state == .checking {
+                        ProgressView().tint(.white).scaleEffect(2)
+                    } else {
+                        VStack(spacing: 10) {
+                            Image(systemName: state.icon).font(.system(size: 52, weight: .bold))
+                            Text(state == .available ? "עדכן" : "בדוק עדכון").font(.headline)
+                        }
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+            .disabled(state == .downloading || state == .checking)
+            VStack(spacing: 6) {
+                Text(state.title).font(.title3.weight(.semibold))
+                Text(modelDate.isEmpty ? "מודל מובנה באפליקציה" : "עדכון אחרון: \(modelDate)")
+                    .font(.footnote).opacity(0.65)
+            }
+            Spacer()
+            VStack(spacing: 10) {
+                Button { openMessageSettings() } label: {
+                    Label("הגדרות הודעות", systemImage: "gearshape.fill")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                        .background(Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 18))
+                }
+                .buttonStyle(.plain)
+                Text("שם בוחרים: סינון הודעות טקסט ← SMS Filter").font(.caption).opacity(0.6)
+            }
+        }
+        .multilineTextAlignment(.center)
+        .padding(24)
+        .foregroundStyle(.white)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(LinearGradient(colors: [Color(red: 0.07, green: 0.09, blue: 0.2), Color(red: 0.09, green: 0.16, blue: 0.36)],
+                                   startPoint: .top, endPoint: .bottom).ignoresSafeArea())
+        .environment(\.layoutDirection, .rightToLeft)
+        .task { await check() }
+        .onChange(of: phase) { newPhase in
+            if newPhase == .active { Task { await check() } }
+        }
+    }
+
+    private func tapped() async {
+        if state == .available { await update() } else { await check() }
+    }
+
+    private func fetch(_ url: URL) async throws -> Data {
+        let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+        return data
+    }
+
+    private static func sha256(_ data: Data) -> String {
+        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
+    private func activeModel() -> Data? {
+        if let url = ModelStore.downloaded, Classifier(url: url) != nil { return try? Data(contentsOf: url) }
+        return Bundle.main.url(forResource: "model", withExtension: "bin").flatMap { try? Data(contentsOf: $0) }
+    }
+
+    /// רק מוריד. שום הודעה לא נשלחת
+    private func check() async {
+        guard state != .downloading else { return }
+        state = .checking
+        do {
+            let remote = try JSONDecoder().decode(Remote.self, from: try await fetch(Self.versionURL))
+            if activeModel().map(Self.sha256) == remote.sha256 {
+                state = .current
+            } else {
+                state = ModelStore.downloaded == nil ? .unsupported : .available
+            }
+        } catch {
+            state = .offline
+        }
+    }
+
+    private func update() async {
+        guard let destination = ModelStore.downloaded else { state = .unsupported; return }
+        state = .downloading
+        do {
+            let remote = try JSONDecoder().decode(Remote.self, from: try await fetch(Self.versionURL))
+            let data = try await fetch(ModelStore.updateURL)
+            // הקובץ חייב להתאים לגרסה שפורסמה
+            guard Self.sha256(data) == remote.sha256 else { throw URLError(.cannotDecodeContentData) }
+            try data.write(to: destination, options: .atomic)
+            modelDate = remote.date
+            state = .current
+        } catch {
+            state = .offline
+        }
     }
 
     /// קישור לא רשמי: אפל לא מציעה דרך לפתוח את הגדרות הסינון.
@@ -55,29 +159,6 @@ struct ContentView: View {
               let fallback = URL(string: UIApplication.openSettingsURLString) else { return }
         UIApplication.shared.open(messages) { opened in
             if !opened { UIApplication.shared.open(fallback) }
-        }
-    }
-
-    /// רק מוריד. שום הודעה לא נשלחת
-    private func update() async {
-        updating = true
-        defer { updating = false }
-        guard let destination = ModelStore.downloaded else {
-            status = "ההתקנה הזו לא תומכת בעדכון (אין אזור משותף)."
-            return
-        }
-        do {
-            let request = URLRequest(url: ModelStore.updateURL, cachePolicy: .reloadIgnoringLocalCacheData)
-            let (file, response) = try await URLSession.shared.download(for: request)
-            guard (response as? HTTPURLResponse)?.statusCode == 200, Classifier(url: file) != nil else {
-                status = "הקובץ שהתקבל לא תקין. נשארים עם המודל הקודם."
-                return
-            }
-            try Data(contentsOf: file).write(to: destination, options: .atomic)
-            classifier = ModelStore.load()
-            status = "המודל עודכן."
-        } catch {
-            status = "העדכון נכשל: \(error.localizedDescription)"
         }
     }
 }

@@ -3,9 +3,11 @@
     python model/export.py && python model/publish.py
 """
 import base64
+import hashlib
 import json
 import os
 import subprocess
+from datetime import datetime
 from pathlib import Path
 
 BIN = Path(__file__).resolve().parents[1] / "ios" / "Shared" / "model.bin"
@@ -19,13 +21,20 @@ def gh(*args, **kwargs):
                           capture_output=True, encoding="utf-8", **kwargs)
 
 
-def main():
-    path = f"repos/{REPO}/contents/model.bin"
+def upload(name, content):
+    path = f"repos/{REPO}/contents/{name}"
     old = gh("api", path, "--jq", ".sha")
-    body = {"message": "Update model", "content": base64.b64encode(BIN.read_bytes()).decode()}
+    body = {"message": f"Update {name}", "content": base64.b64encode(content).decode()}
     if old.returncode == 0:
         body["sha"] = old.stdout.strip()
     gh("api", "-X", "PUT", path, "--input", "-", input=json.dumps(body), check=True)
+
+
+def main():
+    data = BIN.read_bytes()
+    upload("model.bin", data)
+    version = {"sha256": hashlib.sha256(data).hexdigest(), "date": datetime.now().strftime("%d/%m/%Y %H:%M")}
+    upload("version.json", json.dumps(version).encode())
     print(f"המודל עלה: https://github.com/{REPO}")
 
 

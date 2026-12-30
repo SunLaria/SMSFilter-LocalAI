@@ -10,7 +10,7 @@ targets:
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: SMS Filter
+        CFBundleDisplayName: חוסם ספאם
         UILaunchScreen: {}
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: com.hebsmsfilter.app
