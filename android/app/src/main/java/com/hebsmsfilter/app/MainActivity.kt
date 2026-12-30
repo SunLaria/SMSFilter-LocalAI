@@ -75,7 +75,7 @@ class MainActivity : Activity() {
             }
         }
         root.addView(settings, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, -2))
-        root.addView(label("הודעה חשודה תופיע כהתראה. אנדרואיד לא מאפשר להעביר אותה לזבל", 12f, 0.6f), margins(top = 10))
+        root.addView(label("הודעה חשודה תופיע כהתראה. רק אפליקציית ההודעות הראשית יכולה להעביר לזבל", 12f, 0.6f), margins(top = 10))
         setContentView(root)
 
         val wanted = mutableListOf(Manifest.permission.RECEIVE_SMS)

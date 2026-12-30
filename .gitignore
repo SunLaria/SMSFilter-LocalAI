@@ -32,3 +32,4 @@ android/.gradle/
 android/**/build/
 android/app/src/main/assets/
 android/app/src/main/res/drawable-nodpi/
+android/dist/
