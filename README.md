@@ -1,4 +1,4 @@
-# Hebrew SMS Scam and Spam Detector
+# SMSFilter-LocalAI
 
 A small model that flags spam and scam SMS messages in Hebrew, designed to run on the phone so that messages never leave the device.
 

@@ -5,7 +5,7 @@ import java.io.File
 
 /** המודל שהורד, ואם אין או שהוא פגום: המודל שנבנה עם האפליקציה. */
 object ModelStore {
-    const val BASE_URL = "https://raw.githubusercontent.com/SunLaria/sms-model/main/ios/Shared"
+    const val BASE_URL = "https://raw.githubusercontent.com/SunLaria/SMSFilter-LocalAI/main/ios/Shared"
 
     fun downloaded(context: Context) = File(context.filesDir, "model.bin")
 
