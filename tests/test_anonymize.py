@@ -23,11 +23,12 @@ class AnonymizeTest(unittest.TestCase):
     def test_codes_and_references(self):
         self.assertEqual(anonymize("קוד האימות שלך הוא 4821"), "קוד האימות שלך הוא XX")
         self.assertEqual(anonymize("אסמכתא: AB-7731. מספר הזמנה 993"), "אסמכתא: XX. מספר הזמנה XX")
-        self.assertEqual(anonymize("באישור עד 100,000 ₪"), "באישור עד 100,000 ₪")
 
-    def test_keeps_amounts_and_is_stable(self):
-        text = "חוב של 1,500 ש\"ח עד 2026"
-        self.assertEqual(anonymize(text), text)
+    def test_every_number_is_masked(self):
+        self.assertEqual(anonymize("חוב של 1,500 ש\"ח עד 31.12 בשעה 14:56"), "חוב של XX ש\"ח עד XX בשעה XX")
+        self.assertEqual(anonymize("כנסו ל-l5k.me"), "כנסו ל-<URL:l5k.me>")
+
+    def test_is_stable(self):
         once = anonymize("050-1234567 https://example.com/x")
         self.assertEqual(anonymize(once), once)
 

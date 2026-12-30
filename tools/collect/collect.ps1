@@ -76,9 +76,11 @@ function Protect-Text([string]$text) {
         "<URL:$(($site -split '@')[-1])>"
     })
     $text = $text -replace '(?<!\d)(?:\+?972[-\s]?|0)(?:[23489]|[57]\d)(?:[-\s]?\d){7}(?!\d)', '<PHONE>'
-    $text = $text -replace '((?:המסתיים|שמסתיים|ספרות אחרונות)\D{0,12})\d{4}', '$1XX'
     $text = $text -replace '((?:קוד|אסמכת[אה]|אישור|סידורי|הזמנה|משלוח)[^\d\n<.!?]{0,20}?)(?<![A-Za-z0-9])(?=[A-Za-z-]*\d)[A-Za-z0-9-]{3,}(?![A-Za-z0-9]|[,.]\d|\s*(?:₪|ש"ח|ש״ח))', '$1XX'
-    $text -replace '\d(?:[-\s]?\d){4,}', 'XX'
+    [regex]::Replace($text, '(<[^>]*>)|\d+(?:[-,.:/]\d+)*', [System.Text.RegularExpressions.MatchEvaluator] {
+        param($m)
+        if ($m.Groups[1].Success) { $m.Value } else { 'XX' }
+    })
 }
 
 try {

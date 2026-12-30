@@ -19,8 +19,8 @@ URL = re.compile(
     re.IGNORECASE,
 )
 PHONE = re.compile(r"(?<!\d)(?:\+?972[-\s]?|0)(?:[23489]|[57]\d)(?:[-\s]?\d){7}(?!\d)")
-NUMBER = re.compile(r"\d(?:[-\s]?\d){4,}")
-CARD_TAIL = re.compile(r"((?:המסתיים|שמסתיים|ספרות אחרונות)\D{0,12})\d{4}")
+# כל מספר, חוץ ממה שבתוך <URL:...> (דומיין הוא לא פרט אישי)
+NUMBER = re.compile(r"(<[^>]*>)|\d+(?:[-,.:/]\d+)*")
 
 CODE = re.compile(r'''((?:קוד|אסמכת[אה]|אישור|סידורי|הזמנה|משלוח)[^\d\n<.!?]{0,20}?)(?<![A-Za-z0-9])(?=[A-Za-z-]*\d)[A-Za-z0-9-]{3,}(?![A-Za-z0-9]|[,.]\d|\s*(?:₪|ש"ח|ש״ח))''')
 
@@ -37,9 +37,8 @@ def anonymize(text):
     text = EMAIL.sub("<EMAIL>", text)
     text = URL.sub(_domain, text)
     text = PHONE.sub("<PHONE>", text)
-    text = CARD_TAIL.sub(r"\1XX", text)
     text = CODE.sub(r"\1XX", text)
-    return NUMBER.sub("XX", text)
+    return NUMBER.sub(lambda m: m.group(1) or "XX", text)
 
 
 def read(path):

@@ -17,7 +17,7 @@
 1. שומרים את ההודעות ב-`data/raw/messages.csv` לפי `data/template.csv` (ב-Excel: "CSV UTF-8").
 2. `python data/anonymize.py` יוצר את `data/raw/review.csv`.
 3. עוברים על הקובץ ומחליפים ב-`XX` שמות של אנשים וכתובות פרטיות. הסקריפט לא מזהה אותם.
-   קודים, אסמכתאות ומספרים ארוכים כבר מוחלפים ב-`XX`.
+   כל המספרים והקודים כבר מוחלפים ב-`XX`.
 4. `python data/anonymize.py --approve` מוסיף את ההודעות ל-`data/messages.csv`.
 
 ## הדרך המהירה

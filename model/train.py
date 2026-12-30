@@ -14,8 +14,10 @@ from sklearn.model_selection import StratifiedGroupKFold, cross_val_predict
 from sklearn.pipeline import make_pipeline
 
 ROOT = Path(__file__).resolve().parents[1]
+REPEATS = 10
 sys.path.insert(0, str(ROOT / "data"))
 from anonymize import anonymize, read  # noqa: E402
+import roadmap  # noqa: E402
 
 
 def build(max_features):
@@ -41,10 +43,14 @@ def main():
     if folds < 2:
         sys.exit("צריך לפחות 2 קבוצות הודעות מכל סוג (spam ו-ham)")
 
-    cv = StratifiedGroupKFold(n_splits=folds, shuffle=True, random_state=0)
-    proba = cross_val_predict(
-        build(args.features), texts, y, groups=groups, cv=cv, method="predict_proba"
-    )[:, 1]
+    # ממוצע על כמה חלוקות, כדי שהתוצאה לא תהיה תלויה בחלוקה אחת
+    proba = sum(
+        cross_val_predict(
+            build(args.features), texts, y, groups=groups, method="predict_proba",
+            cv=StratifiedGroupKFold(n_splits=folds, shuffle=True, random_state=seed),
+        )[:, 1]
+        for seed in range(REPEATS)
+    ) / REPEATS
     flagged = proba >= args.threshold
     spam, ham = sum(y), len(y) - sum(y)
     missed = sum(t == 1 and not f for t, f in zip(y, flagged))
@@ -52,6 +58,9 @@ def main():
     print(f"הודעות: {len(y)} ({spam} ספאם, {ham} תקינות)")
     print(f"ספאם שפוספס: {missed}/{spam}")
     print(f"תקינות שסומנו בטעות: {false_alarm}/{ham}")
+    for name, (k, n) in roadmap.metrics(spam, ham, missed, false_alarm).items():
+        low, high = roadmap.wilson(k, n)
+        print(f"{name}: {k / n if n else 0:.0%}  (טווח 95%: {low:.0%}-{high:.0%})")
 
     vectorizer, classifier = (step for _, step in build(args.features).fit(texts, y).steps)
     export = {
@@ -67,6 +76,11 @@ def main():
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(export, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"גודל המודל: {out.stat().st_size / 1024:.0f}KB -> {out}")
+    # היסטוריה נשמרת רק לאימון על ההודעות האמיתיות
+    if args.data.resolve() == ROOT / "data" / "messages.csv":
+        roadmap.record({"spam": spam, "ham": ham, "missed": int(missed), "false_alarms": int(false_alarm),
+                        "size_kb": round(out.stat().st_size / 1024)})
+        print(f"מפת דרכים: {roadmap.PAGE}")
 
 
 if __name__ == "__main__":
