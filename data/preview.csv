@@ -1,0 +1,9 @@
+id,text,label,source,group_id
+1,"חבילתך מעוכבת. לתשלום דמי שחרור: <URL:post-pay.example.com>",spam,made_up,1
+2,"חשבונך נחסם! לאימות מיידי: <URL:bank-verify.example.com>",spam,made_up,2
+3,"הלוואה מיידית ללא ערבים! להסרה השב הסר",spam,made_up,3
+4,"מסיבה ענקית בסופ""ש! כרטיסים אחרונים: <URL:tickets.example.com>",spam,made_up,4
+5,"קוד האימות שלך הוא XX. אין למסור אותו לאיש",ham,made_up,5
+6,"תזכורת: התור שלך אצל הרופא מחר בשעה 10:00",ham,made_up,6
+7,"בוצעה עסקה בכרטיסך בסך 120 ש""ח. לא ביצעת? התקשר למוקד שבגב הכרטיס",ham,made_up,7
+8,"אמא אני בדרך הביתה",ham,made_up,8
