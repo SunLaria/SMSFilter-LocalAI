@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Swift matches Python
         run: |
-          swiftc -O ios/Shared/Classifier.swift ios/Shared/Router.swift ios/Test/main.swift -o parity
+          swiftc -O ios/Shared/Classifier.swift ios/Test/main.swift -o parity
           ./parity ios/Shared/model.bin ios/Test/vectors.json
       - run: brew install xcodegen
       - run: xcodegen generate
@@ -39,14 +39,10 @@ jobs:
           xcrun simctl launch "$DEVICE" com.hebsmsfilter.app
           sleep 20
           xcrun simctl io "$DEVICE" screenshot ios.png
-          xcrun simctl terminate "$DEVICE" com.hebsmsfilter.app
-          xcrun simctl launch "$DEVICE" com.hebsmsfilter.app -showSettings YES
-          sleep 10
-          xcrun simctl io "$DEVICE" screenshot ios-destinations.png
       - uses: actions/upload-artifact@v4
         with:
           name: screenshot
-          path: ios/*.png
+          path: ios/ios.png
       - uses: actions/upload-artifact@v4
         with:
           name: SmsFilter
