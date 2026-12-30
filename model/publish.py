@@ -6,8 +6,9 @@ import base64
 import json
 import os
 import subprocess
+from pathlib import Path
 
-from export import BIN
+BIN = Path(__file__).resolve().parents[1] / "ios" / "Shared" / "model.bin"
 
 REPO = "SunLaria/sms-model-update"
 

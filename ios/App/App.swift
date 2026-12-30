@@ -30,9 +30,19 @@ struct ContentView: View {
                 .buttonStyle(.borderedProminent)
                 .disabled(updating)
             Text(status).font(.footnote)
+            Text(modelInfo).font(.footnote).foregroundColor(.secondary)
         }
         .padding()
         .environment(\.layoutDirection, .rightToLeft)
+    }
+
+    /// איזה מודל פעיל כרגע
+    private var modelInfo: String {
+        guard classifier != nil else { return "לא נטען מודל, כל ההודעות עוברות" }
+        guard let url = ModelStore.downloaded, Classifier(url: url) != nil,
+              let date = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+        else { return "מודל פעיל: המובנה באפליקציה" }
+        return "מודל פעיל: הורד ב-\(date.formatted(date: .numeric, time: .shortened))"
     }
 
     /// רק מוריד. שום הודעה לא נשלחת
