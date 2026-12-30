@@ -84,7 +84,7 @@ struct ContentView: View {
                         .background(Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 18))
                 }
                 .buttonStyle(.plain)
-                Text("שם בוחרים: סינון הודעות טקסט ← SMS Filter").font(.caption).opacity(0.6)
+                Text("שם בוחרים: סינון הודעות טקסט ← חוסם ספאם").font(.caption).opacity(0.6)
             }
         }
         .multilineTextAlignment(.center)

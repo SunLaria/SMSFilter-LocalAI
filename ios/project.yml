@@ -25,7 +25,7 @@ targets:
     info:
       path: Filter/Info.plist
       properties:
-        CFBundleDisplayName: SMS Filter
+        CFBundleDisplayName: חוסם ספאם
         NSExtension:
           NSExtensionPointIdentifier: com.apple.identitylookup.message-filter
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).MessageFilterExtension
