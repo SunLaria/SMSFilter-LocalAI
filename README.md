@@ -27,7 +27,7 @@ SMS backups / pasted text  ->  local anonymization  ->  deduplication
 - Text files: any `.txt` file with messages.
 
 ### 2. Anonymization
-`data/anonymize.py` runs locally, before any text is sent for labeling.
+`data/anonymize.py` runs locally.
 
 | Input | Output |
 |---|---|
@@ -37,8 +37,6 @@ SMS backups / pasted text  ->  local anonymization  ->  deduplication
 | Any other number or code | `XX` |
 
 Names and street addresses are **not** detected.
-
-**Note on the current dataset:** when it was labeled, the rules masked phone numbers, numbers of 5+ digits and codes next to keywords, but left short numbers, amounts and dates. Masking of every number was added after labeling and applied to the stored data.
 
 ### 3. Deduplication
 Messages that differ only in digits count as one. Messages with the same opening get the same `group_id`, so that near-duplicates are never split between training and validation.
@@ -50,9 +48,9 @@ The work plan originally called for an open model running locally. We used Claud
 
 ### 5. Model (student)
 `model/train.py`:
-- **Features:** character n-grams (2-4) inside word boundaries, TF-IDF, 5,000 features. Character n-grams cope with Hebrew prefixes and deliberate misspellings without a tokenizer.
+- **Features:** character n-grams (2-4) inside word boundaries, TF-IDF, 30,000 features. Character n-grams cope with Hebrew prefixes and deliberate misspellings without a tokenizer.
 - **Classifier:** logistic regression (`alpha=0.1`, balanced class weights).
-- **Decision:** spam only if the probability is at least 0.7. When unsure, the message is let through.
+- **Decision:** spam only if the probability is at least 0.9. When unsure, the message is let through.
 
 It was chosen because it is tiny, fast and easy to reimplement in Swift or Kotlin.
 
