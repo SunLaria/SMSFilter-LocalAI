@@ -8,7 +8,7 @@ extension MessageFilterExtension: ILMessageFilterQueryHandling {
                 completion: @escaping (ILMessageFilterQueryResponse) -> Void) {
         let response = ILMessageFilterQueryResponse()
         // כשאין מודל או טקסט, ההודעה עוברת כרגיל
-        let isSpam = queryRequest.messageBody.map { Classifier.bundled?.isSpam($0) ?? false } ?? false
+        let isSpam = queryRequest.messageBody.map { ModelStore.load()?.isSpam($0) ?? false } ?? false
         response.action = isSpam ? .junk : .allow
         completion(response)
     }

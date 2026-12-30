@@ -24,6 +24,8 @@ jobs:
       - run: |
           mkdir Payload
           cp -R build/Build/Products/Release-iphoneos/SmsFilter.app Payload/
+          codesign -f -s - --entitlements app.entitlements Payload/SmsFilter.app/PlugIns/Filter.appex
+          codesign -f -s - --entitlements app.entitlements Payload/SmsFilter.app
           zip -qr SmsFilter.ipa Payload
         working-directory: ios
       - uses: actions/upload-artifact@v4

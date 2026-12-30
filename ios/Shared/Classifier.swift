@@ -12,7 +12,7 @@ struct Classifier {
               data.prefix(4) == Data("SMS1".utf8) else { return nil }
         self.data = data
         count = Int(data.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: 4, as: UInt32.self) })
-        guard data.count == 16 + count * 16 else { return nil }
+        guard count > 0, data.count == 16 + count * 16 else { return nil }
         threshold = Double(data.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: 8, as: Float32.self) })
         intercept = Double(data.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: 12, as: Float32.self) })
     }
@@ -113,8 +113,4 @@ struct Classifier {
             match.range(at: 1).location == NSNotFound ? "XX" : source.substring(with: match.range)
         }
     }
-}
-
-extension Classifier {
-    static let bundled = Bundle.main.url(forResource: "model", withExtension: "bin").flatMap(Classifier.init(url:))
 }
