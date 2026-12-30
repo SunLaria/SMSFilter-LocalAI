@@ -38,8 +38,12 @@ struct ContentView: View {
     @State private var state = UpdateState.checking
     @AppStorage("modelDate") private var modelDate = ""
     @Environment(\.scenePhase) private var phase
+    @State private var choosing = UserDefaults.standard.bool(forKey: "showSettings")
 
     private static let versionURL = ModelStore.updateURL.deletingLastPathComponent().appendingPathComponent("version.json")
+
+    @State private var settings = ModelStore.settings()
+    private let canSave = ModelStore.shared("settings.json") != nil
 
     var body: some View {
         VStack(spacing: 28) {
@@ -76,8 +80,27 @@ struct ContentView: View {
             }
             Spacer()
             VStack(spacing: 10) {
-                Label("ספאם ופרסומות הולכים ישר לזבל", systemImage: "trash.fill")
-                    .font(.subheadline.weight(.semibold))
+                Toggle(isOn: $settings.sort) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("מיון לתיקיות").font(.headline)
+                        Text(settings.sort ? "דלוק: ההודעות ממוינות לתיקיות" : "כבוי: ספאם ופרסומות ישר לזבל")
+                            .font(.caption).opacity(0.7)
+                    }
+                }
+                .tint(.green)
+                .disabled(!canSave)
+                if !canSave {
+                    Text("ההתקנה הזו לא תומכת בשינוי (אין אזור משותף). הכל הולך לזבל")
+                        .font(.caption).foregroundStyle(.orange)
+                }
+                Button { choosing = true } label: {
+                    Label("התאמה אישית לזבל", systemImage: "slider.horizontal.3")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                        .background(Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 18))
+                }
+                .buttonStyle(.plain)
                 Button { openMessageSettings() } label: {
                     Label("הגדרות הודעות", systemImage: "gearshape.fill")
                         .font(.headline)
@@ -96,6 +119,11 @@ struct ContentView: View {
         .background(LinearGradient(colors: [Color(red: 0.07, green: 0.09, blue: 0.2), Color(red: 0.09, green: 0.16, blue: 0.36)],
                                    startPoint: .top, endPoint: .bottom).ignoresSafeArea())
         .environment(\.layoutDirection, .rightToLeft)
+        .onChange(of: settings) { new in
+            guard let url = ModelStore.shared("settings.json"), let data = try? JSONEncoder().encode(new) else { return }
+            try? data.write(to: url, options: .atomic)
+        }
+        .sheet(isPresented: $choosing) { DestinationsView(settings: $settings).environment(\.layoutDirection, .rightToLeft) }
         .task { await check() }
         .onChange(of: phase) { newPhase in
             if newPhase == .active { Task { await check() } }
@@ -161,6 +189,46 @@ struct ContentView: View {
               let fallback = URL(string: UIApplication.openSettingsURLString) else { return }
         UIApplication.shared.open(messages) { opened in
             if !opened { UIApplication.shared.open(fallback) }
+        }
+    }
+}
+
+private struct DestinationsView: View {
+    @Binding var settings: FilterSettings
+    @Environment(\.dismiss) private var dismiss
+    private let available = ModelStore.shared("settings.json") != nil
+
+    private let folders: [(Folder, String)] = [
+        (.coupons, "שוברי הנחה"), (.offers, "מבצעים"), (.promotions, "פרסומות אחרות"),
+        (.finance, "פיננסים"), (.orders, "הזמנות ומשלוחים"), (.reminders, "תזכורות"),
+        (.health, "בריאות"), (.government, "שירות ציבורי"),
+    ]
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if !available {
+                    Text("ההתקנה הזו לא תומכת בשינוי ההגדרות (אין אזור משותף). כל הספאם נשלח לזבל.")
+                        .foregroundStyle(.orange)
+                }
+                Section {
+                        ForEach(folders, id: \.0) { folder, name in
+                            Toggle(name, isOn: Binding(
+                                get: { settings.junk.contains(folder.rawValue) },
+                                set: { on in
+                                    if on { settings.junk.insert(folder.rawValue) } else { settings.junk.remove(folder.rawValue) }
+                                }))
+                        }
+                    } header: {
+                        Text("לשלוח לזבל")
+                    } footer: {
+                        Text("מתג דלוק: ההודעות של התיקייה ילכו לזבל בלי התראה, כולל הודעות אמיתיות כמו מהבנק. פעיל רק כשהמיון לתיקיות דלוק")
+                    }
+                .disabled(!settings.sort)
+            }
+            .disabled(!available)
+            .navigationTitle("לאן לשלוח")
+            .toolbar { Button("סגור") { dismiss() } }
         }
     }
 }
