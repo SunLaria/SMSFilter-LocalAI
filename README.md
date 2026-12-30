@@ -4,6 +4,14 @@ A small local AI model that flags spam and scam in **Israeli SMS messages** (mos
 
 **Status:** working iOS and Android apps. The iOS message filter has been tried on a real iPhone; the model inside it still needs more testing on phones. The apps download model updates from `ios/Shared/` on `main` (`python model/publish.py`); nothing is ever uploaded from the phone.
 
+## The apps
+
+| iPhone | Android: update available | Android: after updating | Android: spam alert |
+|---|---|---|---|
+| <img src="docs/screenshots/ios.png" width="200"> | <img src="docs/screenshots/android-update.png" width="200"> | <img src="docs/screenshots/android.png" width="200"> | <img src="docs/screenshots/android-alert.png" width="200"> |
+
+Screenshots from the iOS simulator and the Android emulator in CI. On every Android build the emulator installs an old model, updates it from this repository, checks that the downloaded file is identical to the published one, and then receives a legitimate SMS and a spam SMS.
+
 ## Goals
 
 | Metric | Target | Current |
@@ -55,37 +63,47 @@ The work plan originally called for an open model running locally. We used Claud
 It was chosen because it is tiny, fast and easy to reimplement in Swift or Kotlin.
 
 ### 6. Export
-`model/out/model.json` holds the threshold, the intercept and `[idf, weight]` per n-gram. To reproduce a prediction on a device:
-1. Apply the same anonymization, then lowercase.
-2. Count n-grams as scikit-learn's `char_wb` analyzer does.
-3. Multiply each count by its `idf` and L2-normalize the vector.
-4. `p = sigmoid(intercept + sum(weight * value))`; spam if `p >= threshold`.
-
-This has not been ported or verified outside Python yet.
+`model/export.py` writes `ios/Shared/model.bin`, used by both apps: a small binary file with the threshold, the intercept and, per n-gram, a hash, an idf and a weight. The same computation is written in Swift and in Kotlin, and CI checks that both give the Python results on a set of made-up messages.
 
 ## Results
 
-Data: 11,482 unique messages (9,136 spam, 1,480 ham, 866 unsure). Evaluation: 5-fold grouped, stratified cross-validation, probabilities averaged over 10 splits.
+Data: 18,407 unique messages (15,837 spam, 2,147 ham, 423 unsure). The hand-labeled messages and their near-duplicates are kept out of training, which leaves 17,882. Evaluation: 5-fold grouped, stratified cross-validation, probabilities averaged over 10 splits.
 
 | Metric | Value |
 |---|---|
-| Recall (spam caught) | 94% (8,624 / 9,136) |
-| Precision | 99.5% |
-| Accuracy | 95% |
-| Legitimate flagged as spam | 2.6% (39 / 1,480) |
+| Recall (share of spam that is caught) | 93% (14,652 / 15,802) |
+| Precision (share of flagged messages that are spam) | 99.9% (14,652 / 14,664) |
+| Accuracy | 93.5% |
+| Legitimate flagged as spam | 0.58% (12 / 2,080) |
+| Hand-labeled test: spam caught | 22 / 33 |
+| Hand-labeled test: legitimate flagged | 0 / 7 |
+
+### Model size against accuracy
+![Spam caught and legitimate messages flagged, by model size](docs/size-vs-accuracy.svg)
+
+`python model/size_chart.py` (3 splits per point, so the numbers differ slightly from the table).
+
+### More data helps
+| Training messages | Spam caught | Legitimate flagged |
+|---|---|---|
+| ~1,800 | 85.5% | 0.72% |
+| ~3,600 | 88.4% | 0.58% |
+| ~7,200 | 91.3% | 0.62% |
+| ~14,300 | 92.6% | 0.48% |
+
+One 5-fold split per row.
 
 ### Limitations
-- The labels come from a large model, so these numbers measure **agreement with that model**, not true accuracy.
-- There is no hand-labeled test set yet.
-- Most messages come from two phones, so performance for other people is likely to be lower.
-- Ham is only 14% of the training data.
+- The labels come from a large model, so the cross-validation numbers measure **agreement with that model**, not true accuracy.
+- The hand-labeled test set is tiny (40 messages) and was labeled before the current definition of spam.
+- Most messages come from a few phones, so performance for other people is likely to be lower.
+- Ham is only 12% of the data.
 
 ## Next steps
-1. Build a hand-labeled test set (at least 300 ham and 200 spam) that is never used for training.
+1. Grow the hand-labeled test set to at least 300 ham and 200 spam.
 2. Review the false positives and fix wrong labels.
-3. Tune the threshold and the feature count to get under 1% false positives.
-4. Collect more legitimate messages from more people.
-5. Port inference to iOS and measure memory and latency on a real iPhone.
+3. Collect more legitimate messages from more people.
+4. Measure memory and decision time on a real iPhone.
 
 ## Getting started
 
@@ -114,6 +132,7 @@ Each training run on real data also updates `model/history.csv` and the progress
 |---|---|
 | `data/` | anonymization, import and labeling, labeling guide (`LABELING.md`), made-up `preview.csv` |
 | `model/` | training, roadmap page, made-up sample messages |
+| `docs/` | Screenshots and the size chart |
 | `tests/` | anonymization tests |
 | `ios/` | placeholder for the app |
 
