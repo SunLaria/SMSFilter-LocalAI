@@ -1,0 +1,32 @@
+name: SmsFilter
+options:
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  SmsFilter:
+    type: application
+    platform: iOS
+    sources: [App]
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: SMS Filter
+        UILaunchScreen: {}
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.hebsmsfilter.app
+    dependencies:
+      - target: Filter
+    scheme: {}
+  Filter:
+    type: app-extension
+    platform: iOS
+    sources: [Filter]
+    info:
+      path: Filter/Info.plist
+      properties:
+        CFBundleDisplayName: SMS Filter
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.identitylookup.message-filter
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).MessageFilterExtension
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.hebsmsfilter.app.filter
