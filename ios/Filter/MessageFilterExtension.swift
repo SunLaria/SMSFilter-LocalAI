@@ -21,7 +21,7 @@ extension MessageFilterExtension: ILMessageFilterQueryHandling, ILMessageFilterC
         // כשאין מודל או טקסט, ההודעה עוברת כרגיל
         var folder = Folder.inbox
         if let text = queryRequest.messageBody, let classifier = ModelStore.load() {
-            folder = Folder.route(text, isSpam: classifier.isSpam(text))
+            folder = Folder.decide(text, isSpam: classifier.isSpam(text), settings: ModelStore.settings())
         }
         (response.action, response.subAction) = folder.response
         completion(response)

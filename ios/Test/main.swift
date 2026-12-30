@@ -33,4 +33,17 @@ for (text, spam, expected) in folders where Folder.route(text, isSpam: spam) != 
     failures += 1
     print("FOLDER \(text): \(Folder.route(text, isSpam: spam)), expected \(expected)")
 }
+let off = FilterSettings()
+let banking = FilterSettings(sort: true, junk: ["finance"])
+let decisions: [(String, Bool, FilterSettings, Folder)] = [
+    ("מבצע! הנחה על הכל. להסרה השב הסר", true, off, .junk),
+    ("בוצעה העברה מחשבונך, בנק לאומי", false, off, .inbox),
+    ("בוצעה העברה מחשבונך, בנק לאומי", false, banking, .junk),
+    ("מבצע! הנחה על הכל. להסרה השב הסר", true, banking, .offers),
+    ("אמא אני בדרך", false, banking, .inbox),
+]
+for (text, spam, settings, expected) in decisions where Folder.decide(text, isSpam: spam, settings: settings) != expected {
+    failures += 1
+    print("DECIDE \(text): expected \(expected)")
+}
 exit(failures == 0 ? 0 : 1)

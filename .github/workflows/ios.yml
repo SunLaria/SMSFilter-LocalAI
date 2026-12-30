@@ -39,10 +39,14 @@ jobs:
           xcrun simctl launch "$DEVICE" com.hebsmsfilter.app
           sleep 20
           xcrun simctl io "$DEVICE" screenshot ios.png
+          xcrun simctl terminate "$DEVICE" com.hebsmsfilter.app
+          xcrun simctl launch "$DEVICE" com.hebsmsfilter.app -showSettings YES
+          sleep 10
+          xcrun simctl io "$DEVICE" screenshot ios-destinations.png
       - uses: actions/upload-artifact@v4
         with:
           name: screenshot
-          path: ios/ios.png
+          path: ios/*.png
       - uses: actions/upload-artifact@v4
         with:
           name: SmsFilter
