@@ -1,41 +1,32 @@
-"""מעלה את ios/Shared/model.bin לריפו הציבורי, שממנו האפליקציה מתעדכנת.
+"""מפרסם את המודל: האפליקציות מורידות את ios/Shared/model.bin מהענף main.
 
     python model/export.py && python model/publish.py
 """
-import base64
 import hashlib
 import json
-import os
 import subprocess
 from datetime import datetime
 from pathlib import Path
 
-BIN = Path(__file__).resolve().parents[1] / "ios" / "Shared" / "model.bin"
-
-REPO = "SunLaria/sms-model-update"
-
-
-def gh(*args, **kwargs):
-    token = subprocess.check_output(["gh", "auth", "token", "-u", REPO.split("/")[0]], text=True).strip()
-    return subprocess.run(["gh", *args], env={**os.environ, "GH_TOKEN": token},
-                          capture_output=True, encoding="utf-8", **kwargs)
+ROOT = Path(__file__).resolve().parents[1]
+BIN = ROOT / "ios" / "Shared" / "model.bin"
+VERSION = BIN.with_name("version.json")
 
 
-def upload(name, content):
-    path = f"repos/{REPO}/contents/{name}"
-    old = gh("api", path, "--jq", ".sha")
-    body = {"message": f"Update {name}", "content": base64.b64encode(content).decode()}
-    if old.returncode == 0:
-        body["sha"] = old.stdout.strip()
-    gh("api", "-X", "PUT", path, "--input", "-", input=json.dumps(body), check=True)
+def git(*args):
+    return subprocess.run(["git", *args], cwd=ROOT, check=True, capture_output=True, encoding="utf-8").stdout.strip()
 
 
 def main():
-    data = BIN.read_bytes()
-    upload("model.bin", data)
-    version = {"sha256": hashlib.sha256(data).hexdigest(), "date": datetime.now().strftime("%d/%m/%Y %H:%M")}
-    upload("version.json", json.dumps(version).encode())
-    print(f"המודל עלה: https://github.com/{REPO}")
+    if git("branch", "--show-current") != "main":
+        raise SystemExit("מפרסמים רק מהענף main")
+    version = {"sha256": hashlib.sha256(BIN.read_bytes()).hexdigest(), "date": datetime.now().strftime("%d/%m/%Y %H:%M")}
+    VERSION.write_text(json.dumps(version), encoding="utf-8")
+    files = [str(p.relative_to(ROOT)) for p in (BIN, VERSION, ROOT / "ios" / "Test" / "vectors.json")]
+    git("add", *files)
+    git("commit", "-m", "Publish model", "--", *files)
+    git("push")
+    print("המודל פורסם")
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@ import Foundation
 
 /// המודל שהורד נשמר באזור משותף לאפליקציה ולתוסף. התוסף רק קורא ממנו.
 enum ModelStore {
-    static let updateURL = URL(string: "https://raw.githubusercontent.com/SunLaria/sms-model-update/main/model.bin")!
+    static let updateURL = URL(string: "https://raw.githubusercontent.com/SunLaria/sms-model/main/ios/Shared/model.bin")!
 
     /// SideStore משנה את שם הקבוצה בחתימה, ורושם את השם החדש ב-ALTAppGroups
     static var downloaded: URL? {

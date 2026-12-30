@@ -2,7 +2,7 @@
 
 A small model that flags spam and scam SMS messages in Hebrew, designed to run on the phone so that messages never leave the device.
 
-**Status:** a baseline model is trained and measured on a computer. No mobile app yet, and nothing has been tested on a phone. The full work plan (Hebrew) is the `.docx` file in the repository root.
+**Status:** working iOS and Android apps. The iOS message filter has been tried on a real iPhone; the model inside it still needs more testing on phones. The apps download model updates from `ios/Shared/` on `main` (`python model/publish.py`); nothing is ever uploaded from the phone. The full work plan (Hebrew) is the `.docx` file in the repository root.
 
 ## Goals
 
