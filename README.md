@@ -2,7 +2,7 @@
 
 A small local AI model that flags spam and scam in **Israeli SMS messages** (mostly Hebrew). It was trained on real Israeli messages: Israeli spam and scams (ads, impersonation, donation requests, political messages) alongside legitimate ones. It runs on the phone, so messages never leave the device.
 
-**Status:** working iOS and Android apps. The iOS message filter has been tried on a real iPhone; the model inside it still needs more testing on phones. The apps download model updates from `ios/Shared/` on `main` (`python model/publish.py`); nothing is ever uploaded from the phone.
+**Status:** a working prototype for iOS and Android. An early version of the iOS filter ran on a real iPhone; the current model and settings screens are tested only in CI and still need to be checked on phones. The apps download model updates from `ios/Shared/` on `main` (`python model/publish.py`); nothing is ever uploaded from the phone.
 
 ## The apps
 
@@ -13,6 +13,14 @@ A small local AI model that flags spam and scam in **Israeli SMS messages** (mos
 On the iPhone all spam goes to Junk by default. The app can instead sort messages into folders, and each folder can be sent to Junk. Changing this needs an install that provides a shared app group.
 
 Screenshots from the iOS simulator and the Android emulator in CI. On every Android build the emulator installs an old model, updates it from this repository, checks that the downloaded file is identical to the published one, and then receives a legitimate SMS and a spam SMS.
+
+## Install
+
+Both builds are produced by GitHub Actions: open the latest run of *iOS build* or *Android build* and download its artifact.
+
+**iPhone** (iOS 16 or later): sideload `SmsFilter.ipa`, then in Settings open Messages, Unknown & Spam, and choose "חוסם ספאם". Only SMS from senders that are not in your contacts is filtered. An install through AltStore or SideStore provides the shared app group that model updates and the folder settings need. Without it (for example with iloader) filtering still works with the built-in model, and all spam goes to Junk.
+
+**Android:** install `app-debug.apk` and allow SMS and notifications. Only the default messaging app can move messages, so this app shows a warning notification for a suspicious message.
 
 ## Goals
 
@@ -135,12 +143,13 @@ Each training run on real data also updates `model/history.csv` and the progress
 | Path | Content |
 |---|---|
 | `data/` | anonymization, import and labeling, labeling guide (`LABELING.md`), made-up `preview.csv` |
-| `model/` | training, roadmap page, made-up sample messages |
-| `docs/` | Screenshots and the size chart |
+| `model/` | training, export, publishing, charts, made-up sample messages |
+| `docs/` | screenshots and charts |
 | `tests/` | anonymization tests |
-| `ios/` | placeholder for the app |
+| `ios/` | iPhone app and message filter extension |
+| `android/` | Android app |
 
 ## Privacy and contribution rules
-- Real messages are never committed. `inbox/`, `data/raw/` and `data/messages.csv` are ignored by git.
+- Real messages are never committed. `inbox/`, `data/raw/`, `data/messages.csv` and `data/test.csv` are ignored by git.
 - Collect messages only with the owner's consent, including consent for labeling by an external AI service.
 - Changes go through a pull request and are read by another team member.
