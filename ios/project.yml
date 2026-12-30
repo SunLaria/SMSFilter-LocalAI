@@ -14,6 +14,7 @@ targets:
         UILaunchScreen: {}
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: com.hebsmsfilter.app
+      ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     dependencies:
       - target: Filter
     scheme: {}

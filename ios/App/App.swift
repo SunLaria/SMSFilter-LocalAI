@@ -25,6 +25,9 @@ struct ContentView: View {
                 Text("ציון ספאם: \(Int(p * 100))%")
             }
             Text("המסנן יכול לטעות. גם הודעה שעברה לא בהכרח בטוחה.").font(.footnote)
+            Button("פתיחת הגדרות ההודעות") { openMessageSettings() }
+                .buttonStyle(.bordered)
+            Text("שם: סינון הודעות טקסט ← SMS Filter").font(.footnote)
             Spacer()
             Button(updating ? "מוריד..." : "עדכון מודל") { Task { await update() } }
                 .buttonStyle(.borderedProminent)
@@ -43,6 +46,16 @@ struct ContentView: View {
               let date = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
         else { return "מודל פעיל: המובנה באפליקציה" }
         return "מודל פעיל: הורד ב-\(date.formatted(date: .numeric, time: .shortened))"
+    }
+
+    /// קישור לא רשמי: אפל לא מציעה דרך לפתוח את הגדרות הסינון.
+    /// להסיר לפני הפצה ב-TestFlight או בחנות
+    private func openMessageSettings() {
+        guard let messages = URL(string: "App-prefs:com.apple.MobileSMS"),
+              let fallback = URL(string: UIApplication.openSettingsURLString) else { return }
+        UIApplication.shared.open(messages) { opened in
+            if !opened { UIApplication.shared.open(fallback) }
+        }
     }
 
     /// רק מוריד. שום הודעה לא נשלחת
