@@ -84,6 +84,8 @@ Data: 18,407 unique messages (15,837 spam, 2,147 ham, 423 unsure). The hand-labe
 `python model/size_chart.py` (3 splits per point, so the numbers differ slightly from the table).
 
 ### More data helps
+![Spam caught and legitimate messages flagged, by number of training messages](docs/data-vs-accuracy.svg)
+
 | Training messages | Spam caught | Legitimate flagged |
 |---|---|---|
 | ~1,800 | 85.5% | 0.72% |

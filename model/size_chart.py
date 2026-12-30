@@ -1,9 +1,10 @@
-"""גרף: גודל המודל בטלפון מול הדיוק. כותב docs/size-vs-accuracy.svg
+"""גרפים: הדיוק מול גודל המודל ומול כמות ההודעות. כותב docs/size-vs-accuracy.svg ו-docs/data-vs-accuracy.svg
 
     python model/size_chart.py
 """
 from pathlib import Path
 
+import numpy as np
 from sklearn.model_selection import StratifiedGroupKFold, cross_val_predict
 
 from train import ROOT, anonymize, build, load_rows
@@ -28,7 +29,7 @@ def measure(features, texts, y, groups):
     return 100 * caught, 100 * wrong
 
 
-def panel(x0, title, values, sizes, low, high, ticks, target=None):
+def panel(x0, title, values, sizes, low, high, ticks, axis, target=None):
     left, right, top, bottom = x0 + 44, x0 + 360, 60, 270
     x = lambda i: left + 16 + i * (right - left - 32) / (len(values) - 1)
     y = lambda v: bottom - (v - low) / (high - low) * (bottom - top)
@@ -45,7 +46,7 @@ def panel(x0, title, values, sizes, low, high, ticks, target=None):
         out.append(f'<circle cx="{x(i):.1f}" cy="{y(v):.1f}" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>'
                    f'<text x="{x(i):.1f}" y="{y(v) - 11:.1f}" text-anchor="middle" fill="#0b0b0b">{v:.1f}%</text>'
                    f'<text x="{x(i):.1f}" y="{bottom + 18}" text-anchor="middle" fill="#898781">{size}</text>')
-    out.append(f'<text x="{(left + right) / 2}" y="{bottom + 40}" text-anchor="middle" fill="#52514e">model size on the phone (KB)</text>')
+    out.append(f'<text x="{(left + right) / 2}" y="{bottom + 40}" text-anchor="middle" fill="#52514e">{axis}</text>')
     return "".join(out)
 
 
@@ -56,21 +57,46 @@ def main():
     groups = [r["group_id"] or r["id"] for r in rows]
     results = []
     for features in FEATURES:
-        caught, wrong = measure(features, texts, y, groups)
-        results.append((caught, wrong))
-        print(f"{features}: caught {caught:.2f}%, legit flagged {wrong:.2f}%", flush=True)
+        results.append(measure(features, texts, y, groups))
+        print(f"{features}: {results[-1]}", flush=True)
     sizes = [round((16 + 16 * n) / 1024) for n in FEATURES]
+    chart("size-vs-accuracy", results, sizes, "model size on the phone (KB)")
+
+    results, counts = learning_curve(np.array(texts, dtype=object), np.array(y), np.array(groups))
+    chart("data-vs-accuracy", results, [f"{n:,}" for n in counts], "messages used for training")
+
+
+def learning_curve(texts, y, groups):
+    """אימון על חלק מההודעות, בדיקה תמיד על אותן הודעות שלא נראו."""
+    folds = list(StratifiedGroupKFold(5, shuffle=True, random_state=0).split(texts, y, groups))
+    results, counts = [], []
+    for share in (0.125, 0.25, 0.5, 1.0):
+        proba, used = np.zeros(len(y)), 0
+        for i, (train, held) in enumerate(folds):
+            names = np.unique(groups[train])
+            np.random.default_rng(i).shuffle(names)
+            keep = train[np.isin(groups[train], names[:int(len(names) * share)])]
+            used += len(keep)
+            proba[held] = build(30000).fit(texts[keep], y[keep]).predict_proba(texts[held])[:, 1]
+        flagged = proba >= THRESHOLD
+        results.append((100 * flagged[y == 1].mean(), 100 * flagged[y == 0].mean()))
+        counts.append(round(used / len(folds), -2).__int__())
+        print(f"{counts[-1]}: {results[-1]}", flush=True)
+    return results, counts
+
+
+def chart(name, results, labels, axis):
     caught, wrong = zip(*results)
     floor = 5 * int(min(caught) // 5 - 1)
     ceiling = max(2, int(max(wrong)) + 1)
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" '
            f'font-family="system-ui, Segoe UI, sans-serif" font-size="12">'
            f'<rect width="{W}" height="{H}" rx="8" fill="#fcfcfb"/>'
-           + panel(0, "Spam caught", caught, sizes, floor, 100, range(floor, 101, 5))
-           + panel(384, "Legitimate messages flagged as spam", wrong, sizes, 0, ceiling,
-                   range(0, ceiling + 1), target=1)
+           + panel(0, "Spam caught", caught, labels, floor, 100, range(floor, 101, 5), axis)
+           + panel(384, "Legitimate messages flagged as spam", wrong, labels, 0, ceiling,
+                   range(0, ceiling + 1), axis, target=1)
            + "</svg>")
-    path = Path(ROOT / "docs" / "size-vs-accuracy.svg")
+    path = Path(ROOT / "docs" / f"{name}.svg")
     path.parent.mkdir(exist_ok=True)
     path.write_text(svg, encoding="utf-8")
     print(path)
