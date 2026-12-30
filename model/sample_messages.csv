@@ -1,0 +1,21 @@
+id,text,label,source,group_id
+1,חבילתך מעוכבת. לתשלום דמי שחרור: https://post-pay.example.com/a,spam,made_up,1
+2,החבילה שלך ממתינה. שלמו 7 ש״ח כאן: https://parcel.example.com/b,spam,made_up,2
+3,חשבונך בבנק נחסם! לאימות מיידי: https://bank-verify.example.com,spam,made_up,3
+4,זוהתה פעילות חריגה בחשבון. היכנסו עכשיו: https://secure.example.com,spam,made_up,4
+5,יש לך חוב על כביש אגרה. להסדרה: https://toll.example.com,spam,made_up,5
+6,זכית בשובר של 1000 ש״ח! לחצו למימוש: https://win.example.com,spam,made_up,6
+7,הלוואה עד 100000 ש״ח ללא ערבים. השאירו פרטים עכשיו,spam,made_up,7
+8,מבצע רק היום! 70% הנחה על הכל. להסרה השיבו 1,spam,made_up,8
+9,הרווח 3000 ש״ח ביום מהבית. שלחו הודעה בוואטסאפ,spam,made_up,9
+10,מגיע לך החזר מס. למילוי פרטי אשראי: https://refund.example.com,spam,made_up,10
+11,אמא אני בדרך הביתה,ham,made_up,11
+12,תזכורת: התור שלך אצל רופא השיניים מחר בשעה 10:00,ham,made_up,12
+13,קוד האימות שלך הוא 482913. אין למסור אותו לאיש,ham,made_up,13
+14,החבילה שלך הגיעה ללוקר ליד הסופר,ham,made_up,14
+15,נפגשים ביום חמישי בשמונה?,ham,made_up,15
+16,אל תשכח לקנות חלב,ham,made_up,16
+17,השיעור של מחר עבר לכיתה 204,ham,made_up,17
+18,העברתי לך 50 ש״ח על הפיצה,ham,made_up,18
+19,אני מאחרת בעשר דקות,ham,made_up,19
+20,המוסך: הרכב מוכן לאיסוף עד 17:00,ham,made_up,20

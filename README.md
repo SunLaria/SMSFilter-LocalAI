@@ -10,6 +10,21 @@
 - `model/` - אימון המודל ומדידות
 - `ios/` - האפליקציה ותוסף הסינון
 
+- `tools/collect/` - סקריפט לאיסוף SMS מגיבוי אייפון (Windows)
+- `tests/` - בדיקות
+- `inbox/` - קובצי טקסט שמחכים לעיבוד (לא עולה ל-GitHub)
+
+## התחלה
+
+```
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+python -m unittest discover -s tests
+python data/import_inbox.py
+python model/train.py
+```
+
 ## איך עובדים
 
 - לא עובדים ישירות על `main`: פותחים ענף ו-Pull Request, ושותף אחר קורא אותו.
