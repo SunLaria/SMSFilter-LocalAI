@@ -1,15 +1,15 @@
 # SMSFilter-LocalAI
 
-A small model that flags spam and scam SMS messages in Hebrew, designed to run on the phone so that messages never leave the device.
+A small local AI model that flags spam and scam in **Israeli SMS messages** (mostly Hebrew). It was trained on real Israeli messages: Israeli spam and scams (ads, impersonation, donation requests, political messages) alongside legitimate ones. It runs on the phone, so messages never leave the device.
 
-**Status:** working iOS and Android apps. The iOS message filter has been tried on a real iPhone; the model inside it still needs more testing on phones. The apps download model updates from `ios/Shared/` on `main` (`python model/publish.py`); nothing is ever uploaded from the phone. The full work plan (Hebrew) is the `.docx` file in the repository root.
+**Status:** working iOS and Android apps. The iOS message filter has been tried on a real iPhone; the model inside it still needs more testing on phones. The apps download model updates from `ios/Shared/` on `main` (`python model/publish.py`); nothing is ever uploaded from the phone.
 
 ## Goals
 
 | Metric | Target | Current |
 |---|---|---|
-| Legitimate messages flagged as spam | < 1% | 3% (not met) |
-| Model size | <= 1 MB | 131 KB |
+| Legitimate messages flagged as spam | < 1% | 0.58% (measured against the teacher's labels) |
+| Model size | <= 1 MB | 469 KB |
 | Peak memory in the iOS filter extension | <= 10 MB | not measured |
 | Decision time per message | <= 50 ms | not measured |
 
@@ -24,7 +24,6 @@ SMS backups / pasted text  ->  local anonymization  ->  deduplication
 
 ### 1. Collection
 - Android: XML exports from the *SMS Backup & Restore* app. Only received messages from senders that are not in the contacts are imported.
-- iPhone: `tools/collect/` reads an unencrypted local backup on Windows (tested on a synthetic backup only).
 - Text files: any `.txt` file with messages.
 
 ### 2. Anonymization
@@ -117,7 +116,6 @@ Each training run on real data also updates `model/history.csv` and the progress
 |---|---|
 | `data/` | anonymization, import and labeling, labeling guide (`LABELING.md`), made-up `preview.csv` |
 | `model/` | training, roadmap page, made-up sample messages |
-| `tools/collect/` | iPhone backup collector |
 | `tests/` | anonymization tests |
 | `ios/` | placeholder for the app |
 
